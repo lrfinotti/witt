@@ -62,6 +62,11 @@ compiled `.sig` files next to them, which are ignored by git.)
   these polynomials at a pair of Witt vectors.  It also contains
   functions to compute powers of Witt vectors.
 
+* `rngwitt.m`: Rings of Witt vectors as a MAGMA type (`RngWittVec`,
+  created with `WittVectorRing`), whose elements can be used with the
+  usual operators `+`, `-`, `*`, `/`, `^`, `eq`.  (See [Rings of Witt
+  Vectors](#rings-of-witt-vectors) below.)
+
 * `sec_coord.m`: Experimental formulas for the second coordinate of
   sums of Witt vectors (`SpcFct`, `Spc2Fct`, etc.).  It is not part of
   the package: use `load "sec_coord.m";`.
@@ -69,6 +74,10 @@ compiled `.sig` files next to them, which are ignored by git.)
 * `testall.m`: Quick tests of all the main functions.  Run it (from
   this directory) with `magma -b testall.m` after making changes; it
   should print `All tests passed.`
+
+* `testring.m`: Quick tests of the rings of Witt vectors (compared
+  with MAGMA's own `WittRing` over finite fields and with the
+  functions on sequences).  Run it with `magma -b testring.m`.
 
 * Other `test*.m`: Older tests and benchmarks (comparing the time and
   memory of the different methods).  They can be ignored.
@@ -88,6 +97,119 @@ the sum and product of Witt vectors.
 
 
 ## Usage ##
+
+### Rings of Witt Vectors ###
+
+The simplest way to compute with Witt vectors is to create their
+ring: `WittVectorRing(R, n)` is the ring of Witt vectors of length
+`n+1` (i.e., with coordinates `a0, ..., an`) over the ring `R` of
+characteristic `p > 0`.  Its elements are created with `W![a0, ...,
+an]`, and work with the usual operators:
+```
+> F<a> := GF(5^3);
+> W := WittVectorRing(F, 2);
+> W;
+Ring of Witt vectors of length 3 over Finite field of size 5^3
+> x := W![a, a^2, 1];
+> y := W![a^7, 0, a+1];
+> x + y;
+[ a^16, a^10, a^55 ]
+> x * y;
+[ a^8, a^37, a^97 ]
+> x - y;
+[ a^99, a^87, a ]
+> x / y;
+[ a^118, a^91, a^48 ]
+> x^10;
+[ a^10, 0, a^18 ]
+> x^-1;
+[ a^123, a^54, a^26 ]
+```
+Integers can be used directly (or coerced with `W!k`), and an element
+of `R` coerces to its Teichmuller lift.  `Eltseq` gives the
+coordinates:
+```
+> 3*x + 1;
+[ a^45, a^33, a^37 ]
+> W!7;
+[ 2, 0, 3 ]
+> W!a;
+[ a, 0, 0 ]
+> Eltseq(x);
+[ a, a^2, 1 ]
+```
+
+The optional parameter `choice` (1, 2 or 3, default 1) gives the
+method used for the computations (see [Eta
+Polynomials](#eta-polynomials) below).  The tables it needs (the eta
+polynomials for method 1, the binomial table `BinTab` for methods 2
+and 3) are computed the first time they are needed and kept in the
+ring.  (Over finite fields, the computations are done with p-adic
+numbers instead, which is much faster.)
+```
+> P<s,t> := PolynomialRing(GF(3), 2);
+> V := WittVectorRing(P, 1 : choice:=2);
+> u := V![s, t];
+> v := V![t, s^2];
+> u + v;
+[ s + t, 2*s^2*t + s^2 + 2*s*t^2 + t ]
+> u * v;
+[ s*t, s^5 + t^4 ]
+```
+Quotients only exist if the first coordinate of the denominator is
+invertible:
+```
+> K<s,t> := RationalFunctionField(GF(3), 2);
+> U := WittVectorRing(K, 1);
+> z := U![s, t];
+> 1/z;
+[ 1/s, 2*t/s^6 ]
+```
+
+Other functions for the ring `W` and its elements: `BaseRing(W)`,
+`Length(W)`, `Characteristic(W)` (which is `p^(n+1)`), `Zero(W)`,
+`One(W)`, `Random(W)`, `Inverse(x)`, `IsZero(x)`, `IsOne(x)`,
+`IsUnit(x)`, `Parent(x)` and `x in W`.
+
+**Note:** MAGMA has its own `WittRing` (only over finite fields),
+which is a different type.  This package's rings work over any ring
+of characteristic `p`, such as polynomial rings and function fields.
+
+#### Greenberg Transform ####
+
+`GT` also works with these rings (see [Greenberg
+Transform](#greenberg-transform) below for details).  For a polynomial
+`f` in two variables with integer coefficients, `GT(f, W)` gives its
+Greenberg transform for the ring `W`, and `GT(f, x, y)` gives the value
+`f(x, y)`:
+```
+> Z<X,Y> := PolynomialRing(Integers(), 2);
+> GT(X^2*Y + 2, U);
+[
+    x0^2*y0 + 2,
+    x0^6*y1 + x0^4*y0^2 + 2*x0^3*x1*y0^3 + 2*x0^2*y0 + 1
+]
+> GT(X^2*Y + 2, z, z);
+[ s^3 + 2, s^6 + 2*s^3 + 1 ]
+> GT(X^2*Y + 2, z, z) eq z^3 + 2;
+true
+```
+`GT(f, x)` does the same for a polynomial in one variable:
+```
+> R<T> := PolynomialRing(Integers());
+> GT(T^3 - T + 1, z);
+[ s^3 + 2*s + 1, s^7 + 2*s^6 + 2*s^5 + 2*s^4 + 2*s^3 + 2*s^2 + s + 2*t ]
+```
+If the coefficients of `f` are themselves Witt vectors, give `f` as a
+sequence of terms `[* c, i, j *]` (for `c*x^i*y^j`), with `c` in the
+ring of `x` and `y` (or an integer):
+```
+> GT([ [* U![s, 0], 2, 1 *], [* 2, 0, 0 *] ], z, U!t);
+[ s^3*t + 2, 2*s^6*t^4 + s^6*t^2 + 2*s^3*t + 1 ]
+```
+
+The sections below describe the functions working on sequences
+(which the rings use internally).
 
 ### Eta Polynomials ###
 
@@ -636,3 +758,5 @@ What Claude implemented:
 * Added `testall.m`, with quick tests, including symbolic ones.
 * Converted the routines into a MAGMA package (`witt.spec`, with
   documented intrinsics).
+* Added rings of Witt vectors as a MAGMA type (`rngwitt.m`), with the
+  usual operators and `GT`.
