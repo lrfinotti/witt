@@ -239,7 +239,20 @@ end intrinsic;
 
 intrinsic Print(x::RngWittVecElt, level::MonStgElt)
 {Prints x (as the sequence of its coordinates).}
-    printf "[ %o ]", Join([ Sprint(a) : a in x`Coords ], ", ");
+    strs := [ Sprint(a) : a in x`Coords ];
+    if &+[ #s + 2 : s in strs ] le 70 and forall{ s : s in strs | not ("\n" in s) } then
+        // short: on one line
+        printf "[ %o ]", Join(strs, ", ");
+    else
+        // long: one coordinate per (indented) line, as for sequences
+        printf "[";
+        IndentPush();
+        for i in [1..#strs] do
+            printf "\n%o%o", x`Coords[i], (i lt #strs) select "," else "";
+        end for;
+        IndentPop();
+        printf "\n]";
+    end if;
 end intrinsic;
 
 
