@@ -1,7 +1,7 @@
 # Witt Vectors #
 
 This contains various routines to perform computations with Witt
- vectors on [MAGMA](http://magma.maths.usyd.edu.au/magma/).
+ vectors on [MAGMA](https://magma-maths.org/).
 
 **Note:** These routines do not have many checks for consistency
 of the input!  So it might output errors or, even worse, garbage, if
