@@ -12,10 +12,10 @@ pols:=etapols(p,2);
 PR<x0,x1,x2,y0,y1,y2>:=PolynomialRing(F,6);
 x:=[ x0, x1, x2 ];
 y:=[ y0, y1, y2 ];
-ff:=newWittProd([ F!1, F!0, F!2 ], x : pols:=pols);                
-y2:=newWittProd(y,y : pols:=pols);                                 
-ff:=newWittProd( ff, y2 : pols:=pols);                             
-x3:=newWittProd(x,x : pols:=pols);                                 
+ff:=newWittProd([ F!1, F!0, F!2 ], x : pols:=pols);
+y2:=newWittProd(y,y : pols:=pols);
+ff:=newWittProd( ff, y2 : pols:=pols);
+x3:=newWittProd(x,x : pols:=pols);
 x3:=newWittProd(x3,x : pols:=pols);
 tmp:=newWittProd( [ F!1, F!1, F!1 ], x3 : pols:=pols);
 tmp:=newWittProd( tmp, y2 : pols:=pols);
@@ -25,7 +25,7 @@ ff eq [ PR!term : term in gg ];
 
 
 
-f:=[ [* [ F!1, F!0, F!2, F!1 ], 1, 0 *], [* [ F!0, F!2, F!1, F!0 ], 2 , 2 *], 
+f:=[ [* [ F!1, F!0, F!2, F!1 ], 1, 0 *], [* [ F!0, F!2, F!1, F!0 ], 2 , 2 *],
 [* [ F!1, F!1, F!1, F!2 ], 3, 2 *] ];
 
 gg:=GT(f);
@@ -63,7 +63,7 @@ primr:=GenPrimRoots(p,n+1);
 F:=GF(p);
 P:=PolynomialRing(F,2*n+2);
 AssignNames(~P,
-            [ "x" cat IntegerToString(i) : i in [0..n] ] cat 
+            [ "x" cat IntegerToString(i) : i in [0..n] ] cat
             [ "y" cat IntegerToString(i) : i in [0..n] ] );
 
 
@@ -101,9 +101,9 @@ for t in Terms(mp) do
     tmp:=IntToWitt(coef,p,n : primr:=primr);
     tmp:=WittProd(tmp,vxs[degX+1] : vecP:=vecP);
     tmp:=WittProd(tmp,vys[degY+1] : vecP:=vecP);
-    
+
     res:=WittSum(res,tmp : vecS:=vecS);
-    
+
 end for;
 
 // NOW, NEW WAY
@@ -132,9 +132,9 @@ for t in mmp do
     degY:=t[3];
     tmp:=newWittProd(coef,vxs[degX+1] : pols:=pols);
     tmp:=newWittProd(tmp,vys[degY+1] : pols:=pols);
-    
+
     res3:=newWittSum(res3,tmp : pols:=pols);
-    
+
 end for;
 
 

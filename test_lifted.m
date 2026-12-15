@@ -1,19 +1,20 @@
 load 'lift_ed.m';
 
-p:=7;
-n:=2;
+p:=3;
+n:=3;
 
 F<a0,b0>:=RationalFunctionField(GF(p), 2);
 
 pols := etapols(p,n);
 
 // twisted or not
-twisted := true;
+twisted := false;
+minimal:=false;
 
 if twisted then
-    va, vb, vx, vy := lift_ed_b(a0, b0, n);
+    va, vb, vx, vy := lift_ed(a0, b0, n : pols:=pols, timeit:=true, minimal:=minimal);
 else
-    va, vx, vy := lift_ed(a0, n);
+    va, vx, vy := lift_ed(a0, n : pols:=pols, timeit:=true, minimal:=minimal);
 end if;
 
 if not twisted then
@@ -46,7 +47,11 @@ j:=WittDiv(num,den: pols:=pols);
 j0 := j[1];
 
 // Some know values
-if p eq 5 then
+if p eq 3 then
+    j1 := 0;
+    j2 := j0^6;
+    j3 := j0^24 + j0^18 + j0^9 + 1;
+elif p eq 5 then
     j1 := 3*j0^3 + j0^4;
     j2 := 3*j0^5 + 2*j0^10 + 2*j0^13 + 4*j0^14 + 4*j0^15 + 4*j0^16 +
           j0^17 + 4*j0^18 + j0^19 + j0^20 + 3*j0^23 + j0^24;

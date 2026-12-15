@@ -24,12 +24,16 @@ function my_int(f)
 end function;
 
 
-function lift(a0,b0,n : pols:=[], minimal:=false)
+function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
     // lenght (n+1) -- up to a_n, b_n
     // returns vectors va, vb, vF, vH
     // pols are etapols from etas.m
     // computes canonical liftins by default
     // set minimal:=true to compute minimal degree liftings
+
+    if timeit then
+        totaltime:=Cputime();
+    end if;
 
     F:=Parent(a0);
     p:=Characteristic(F);
@@ -59,11 +63,25 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
     // main loop
     for i in [1..n] do
 
+        if timeit then
+            print "# ################################################ #";
+            print "Working on i equals: ", i;
+            print "";
+            ti:=Cputime();
+        end if;
+
         //polynomial ring for this coordinate
         M:=(3*p^(i-1)-1) div 2; // c_i's
         // N:=((i+3)*p^i - i*p^(i-1) - 3) div 2; // d_i's
         Pi:=PolynomialRing(F,2 + 2 + (M+1) + 1);
         // x_0, y_0, a_n, b_n, c_i's, Hn
+
+        if timeit then
+            print "Computing Fi.";
+            print "";
+            t:=Cputime();
+        end if;
+
 
         // a temporary power of f to help compute F_i's:
         // f^((p^i-1)/2)
@@ -93,6 +111,12 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
                      i in [Integers()!((3*p^2+p)/2) .. 2*p^2-p by p]];
         end if;
 
+        if timeit then
+            print "Done with Fi.";
+            print "Time: ", Cputime(t);
+            print "";
+        end if;
+
         // Condition for i ge 3
         // if (not minimal) and (i ge 3) then
         //
@@ -109,6 +133,10 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
 
         vvars:=vF cat vG;
 
+        if timeit then
+            print "Computing the GT.";
+            t:=Cputime();
+        end if;
 
         GTx:=GT( [[* vone,3,0 *], [* va,1,0 *], [* vb,0,0 *]] : pols:=pols, vvars:=vvars);
 
@@ -133,6 +161,18 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
 
         delete tmpLHS, LHS, tmppf2;
 
+        if timeit then
+            print "Done with GT.";
+            print "Time: ", Cputime(t);
+            t:=Cputime();
+            print "";
+        end if;
+
+        if timeit then
+            print "Setting and solving the system.";
+        end if;
+
+
         tmppf2:=Evaluate(tmppf*f,Pi.1); //f^((p^i+1)/2)
         // long division
 
@@ -155,11 +195,20 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
 
         // matrix of coefficients
         neqts:=#vrem;
+
+        /* print "------------------------------------------------------------------"; */
+        /* print "System has", 2+M, "variables and", neqts, "equations."; */
+        /* print "------------------------------------------------------------------"; */
+
         Mat:=Matrix(F,2+M,neqts,
              [[F!(Coefficient(vrem[j],k+2,1)) : j in [1..neqts]]
                  : k in [ ii : ii in [1..(2+(M+1))] | ii ne 3+p^(i-1) ]]);
 
         vec:=Vector(F,[ -Evaluate(vrem[j],[ 0 : k in [1..(2+2+(M+1)+1)]]) : j in [1..neqts]]);
+
+        if timeit then
+            print "Solving the system";
+        end if;
 
         vsol:=Solution(Mat,vec);
 
@@ -174,8 +223,30 @@ function lift(a0,b0,n : pols:=[], minimal:=false)
         Append(~resF,Evaluate(Fi,evalvec));
         Append(~resH,Evaluate(quo,evalvec));
 
+        if timeit then
+            print "Done solving the system.";
+            print "Time: ", Cputime(t);
+            t:=Cputime();
+            print "";
+        end if;
+
+        if timeit then
+            print "";
+            print "";
+            print "Done with i = ", i;
+            print "Time: ", Cputime(ti);
+            ti:=Cputime();
+            print "";
+            print "";
+        end if;
 
     end for;
+
+    if timeit then
+        print "Total time: ", Cputime(totaltime);
+        t:=Cputime();
+        print "";
+    end if;
 
     return resa, resb, resF, resH;
 
