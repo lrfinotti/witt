@@ -139,6 +139,19 @@ coordinates:
 [ a, a^2, 1 ]
 ```
 
+To get a single coordinate, use `WittCoordinate(x, i)`, which gives
+the coordinate `a_i` of `x = (a0, ..., an)`.  Note that the second
+argument **starts at 0** for the first coordinate (as in the usual
+notation for Witt vectors), unlike `Eltseq(x)[i]`, which starts at 1:
+```
+> WittCoordinate(x, 0);
+a
+> WittCoordinate(x, 2);
+1
+```
+(Unfortunately, `x[i]` cannot be used: MAGMA does not allow packages
+to define brackets for new types.)
+
 The optional parameter `choice` (1, 2 or 3, default 1) gives the
 method used for the computations (see [Eta
 Polynomials](#eta-polynomials) below).  The tables it needs (the eta

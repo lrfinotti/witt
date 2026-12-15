@@ -52,6 +52,9 @@ for p in [2,3,5] do
         assert Eltseq(W!17) eq IntToWitt(17,p,n);
         // Teichmuller lift
         assert Eltseq(W!a) eq [ a ] cat [ F!0 : i in [1..n] ];
+        assert [ WittCoordinate(x, i) : i in [0..n] ] eq v;
+        assert Fails(func< | WittCoordinate(x, -1) >);
+        assert Fails(func< | WittCoordinate(x, n+1) >);
         assert (W!a)*(W!(a^2)) eq W!(a^3);
     end for;
 

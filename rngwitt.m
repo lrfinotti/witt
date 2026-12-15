@@ -261,6 +261,17 @@ intrinsic ElementToSequence(x::RngWittVecElt) -> SeqEnum
 end intrinsic;
 
 
+// (MAGMA does not allow new signatures for '[]', so x[i] cannot be used)
+intrinsic WittCoordinate(x::RngWittVecElt, i::RngIntElt) -> RngElt
+{The coordinate a_i of x = (a0, ..., an), i.e., counting from 0:
+WittCoordinate(x, 0) is the first coordinate.}
+    n := x`Parent`n;
+    require i ge 0 and i le n:
+        "The coordinate index must be between 0 and " cat IntegerToString(n) cat ".";
+    return x`Coords[i+1];
+end intrinsic;
+
+
 intrinsic 'eq'(x::RngWittVecElt, y::RngWittVecElt) -> BoolElt
 {True if x equals y.}
     return (x`Parent eq y`Parent) and (x`Coords eq y`Coords);
