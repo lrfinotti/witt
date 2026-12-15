@@ -1,6 +1,6 @@
 // Benchmark: compare time and memory of the three methods for products.
 
-load 'witt.m';
+AttachSpec("witt.spec");
 
 p:=7;PR<X0,X1,X2,X3,X4,Y0,Y1,Y2,Y3,Y4>:=PolynomialRing(GF(p),10);
 

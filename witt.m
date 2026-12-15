@@ -11,8 +11,10 @@
 //
 // Over finite fields, the computations are done with p-adic numbers
 // instead (much faster), and these parameters are ignored.
+//
+// This is a file of the witt package: use AttachSpec("witt.spec").
 
-load 'etas.m';
+import "etas.m": vRemoveZeros;
 
 
 // ///////////////////////////////////////
@@ -115,27 +117,30 @@ end function;
 // MAIN FUNCTIONS
 // ///////////////////////////////////////
 
-function WittSum(v,w : choice:=1, pols:=[], bintab:=[])
+intrinsic WittSum(v::SeqEnum, w::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The sum of the Witt vectors v and w.}
     P := Universe(v cat w);
     if IsFiniteFieldUniverse(P) then
         return FFWittOp(func< s | s[1] + s[2] >, [v,w], P);
     end if;
     eta:=EtaFunction(Characteristic(P), choice, #v-1 : pols:=pols, bintab:=bintab);
     return WittSumEta(v, w, eta);
-end function;
+end intrinsic;
 
 
-function WittProd(v,w : choice:=1, pols:=[], bintab:=[])
+intrinsic WittProd(v::SeqEnum, w::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The product of the Witt vectors v and w.}
     P := Universe(v cat w);
     if IsFiniteFieldUniverse(P) then
         return FFWittOp(func< s | s[1] * s[2] >, [v,w], P);
     end if;
     eta:=EtaFunction(Characteristic(P), choice, #v-2 : pols:=pols, bintab:=bintab);
     return WittProdEta(v, w, eta);
-end function;
+end intrinsic;
 
 
-function WittNeg(v : choice:=1, pols:=[], bintab:=[])
+intrinsic WittNeg(v::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The negative (additive inverse) of the Witt vector v.}
     P := Universe(v);
     if Characteristic(P) ne 2 then
         return [ -x : x in v ];
@@ -145,37 +150,40 @@ function WittNeg(v : choice:=1, pols:=[], bintab:=[])
     end if;
     eta:=EtaFunction(2, choice, #v-2 : pols:=pols, bintab:=bintab);
     return WittNegEta(v, eta);
-end function;
+end intrinsic;
 
 
-function WittInv(v : choice:=1, pols:=[], bintab:=[])
+intrinsic WittInv(v::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The multiplicative inverse of the Witt vector v (if it exists).}
     P := Universe(v);
     if IsFiniteFieldUniverse(P) then
         return FFWittOp(func< s | 1/s[1] >, [v], P);
     end if;
     eta:=EtaFunction(Characteristic(P), choice, #v-2 : pols:=pols, bintab:=bintab);
     return WittInvEta(v, eta);
-end function;
+end intrinsic;
 
 
-function WittDiff(v,w : choice:=1, pols:=[], bintab:=[])
+intrinsic WittDiff(v::SeqEnum, w::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The difference v - w of the Witt vectors v and w.}
     P := Universe(v cat w);
     if IsFiniteFieldUniverse(P) then
         return FFWittOp(func< s | s[1] - s[2] >, [v,w], P);
     end if;
     eta:=EtaFunction(Characteristic(P), choice, #v-1 : pols:=pols, bintab:=bintab);
     return WittSumEta(v, WittNegEta(w, eta), eta);
-end function;
+end intrinsic;
 
 
-function WittDiv(v,w : choice:=1, pols:=[], bintab:=[])
+intrinsic WittDiv(v::SeqEnum, w::SeqEnum : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The quotient v/w of the Witt vectors v and w (if it exists).}
     P := Universe(v cat w);
     if IsFiniteFieldUniverse(P) then
         return FFWittOp(func< s | s[1] / s[2] >, [v,w], P);
     end if;
     eta:=EtaFunction(Characteristic(P), choice, #v-2 : pols:=pols, bintab:=bintab);
     return WittProdEta(v, WittInvEta(w, eta), eta);
-end function;
+end intrinsic;
 
 
 // powers are in gt.m!
@@ -188,65 +196,77 @@ end function;
 // or 3, but never converting to p-adics)
 // ///////////////////////////////////////
 
-function WittSum1(v1,v2 : pols:=[])
+intrinsic WittSum1(v1::SeqEnum, v2::SeqEnum : pols:=[]) -> SeqEnum
+{The sum of v1 and v2, always using method 1 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittSumEta(v1, v2, EtaFunction(p, 1, #v1-1 : pols:=pols));
-end function;
+end intrinsic;
 
-function WittSum2(v1,v2 : bintab:=[])
+intrinsic WittSum2(v1::SeqEnum, v2::SeqEnum : bintab:=[]) -> SeqEnum
+{The sum of v1 and v2, always using method 2 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittSumEta(v1, v2, EtaFunction(p, 2, #v1-1 : bintab:=bintab));
-end function;
+end intrinsic;
 
-function WittSum3(v1,v2 : bintab:=[])
+intrinsic WittSum3(v1::SeqEnum, v2::SeqEnum : bintab:=[]) -> SeqEnum
+{The sum of v1 and v2, always using method 3 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittSumEta(v1, v2, EtaFunction(p, 3, #v1-1 : bintab:=bintab));
-end function;
+end intrinsic;
 
 
-function WittProd1(v1,v2 : pols:=[])
+intrinsic WittProd1(v1::SeqEnum, v2::SeqEnum : pols:=[]) -> SeqEnum
+{The product of v1 and v2, always using method 1 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittProdEta(v1, v2, EtaFunction(p, 1, #v1-2 : pols:=pols));
-end function;
+end intrinsic;
 
-function WittProd2(v1,v2 : bintab:=[])
+intrinsic WittProd2(v1::SeqEnum, v2::SeqEnum : bintab:=[]) -> SeqEnum
+{The product of v1 and v2, always using method 2 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittProdEta(v1, v2, EtaFunction(p, 2, #v1-2 : bintab:=bintab));
-end function;
+end intrinsic;
 
-function WittProd3(v1,v2 : bintab:=[])
+intrinsic WittProd3(v1::SeqEnum, v2::SeqEnum : bintab:=[]) -> SeqEnum
+{The product of v1 and v2, always using method 3 (never p-adics).}
     p:=Characteristic(Universe(v1 cat v2));
     return WittProdEta(v1, v2, EtaFunction(p, 3, #v1-2 : bintab:=bintab));
-end function;
+end intrinsic;
 
 
-function WittNeg1(v : pols:=[])
+intrinsic WittNeg1(v::SeqEnum : pols:=[]) -> SeqEnum
+{The negative of v, always using method 1 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittNegEta(v, EtaFunction(p, 1, #v-2 : pols:=pols));
-end function;
+end intrinsic;
 
-function WittNeg2(v : bintab:=[])
+intrinsic WittNeg2(v::SeqEnum : bintab:=[]) -> SeqEnum
+{The negative of v, always using method 2 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittNegEta(v, EtaFunction(p, 2, #v-2 : bintab:=bintab));
-end function;
+end intrinsic;
 
-function WittNeg3(v : bintab:=[])
+intrinsic WittNeg3(v::SeqEnum : bintab:=[]) -> SeqEnum
+{The negative of v, always using method 3 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittNegEta(v, EtaFunction(p, 3, #v-2 : bintab:=bintab));
-end function;
+end intrinsic;
 
 
-function WittInv1(v : pols:=[])
+intrinsic WittInv1(v::SeqEnum : pols:=[]) -> SeqEnum
+{The inverse of v, always using method 1 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittInvEta(v, EtaFunction(p, 1, #v-2 : pols:=pols));
-end function;
+end intrinsic;
 
-function WittInv2(v : bintab:=[])
+intrinsic WittInv2(v::SeqEnum : bintab:=[]) -> SeqEnum
+{The inverse of v, always using method 2 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittInvEta(v, EtaFunction(p, 2, #v-2 : bintab:=bintab));
-end function;
+end intrinsic;
 
-function WittInv3(v : bintab:=[])
+intrinsic WittInv3(v::SeqEnum : bintab:=[]) -> SeqEnum
+{The inverse of v, always using method 3 (never p-adics).}
     p:=Characteristic(Universe(v));
     return WittInvEta(v, EtaFunction(p, 3, #v-2 : bintab:=bintab));
-end function;
+end intrinsic;

@@ -2,3 +2,4 @@
 .scan*
 README.pdf
 .auto/
+*.sig

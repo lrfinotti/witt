@@ -224,7 +224,7 @@ TESTED!!!!
 
 Now test second coord.
 
-load 'witt.m';
+AttachSpec("witt.spec");
 
 p:=31;R<x0,x1,x2,y0,y1,y2>:=PolynomialRing(GF(p),6);
 
@@ -243,7 +243,7 @@ TESTED!!!!
 
 Now, test the eq. of the elliptic curve
 
-load 'gt.m';
+AttachSpec("witt.spec");
 
 
 p:=11;P<a0,a1,a2,b0,b1,b2,x0,x1,x2>:=PolynomialRing(GF(p),9);

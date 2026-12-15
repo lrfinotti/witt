@@ -29,21 +29,42 @@ also brings in the Witt vector routines from here.  The full history
 of the moved files is preserved in both repositories.
 
 
+## Installation ##
+
+The routines form a MAGMA *package*.  To use them, attach the spec
+file `witt.spec` (giving its path, from any directory):
+
+```
+> AttachSpec("/path/to/witt/witt.spec");
+```
+
+All the functions described below are then available (as
+intrinsics).  You can add this line to your MAGMA startup file to
+have them always available.  Typing the name of a function, e.g.
+`WittSum;`, shows its description and arguments.
+
+(The `.m` files can no longer be loaded with `load`.  MAGMA writes
+compiled `.sig` files next to them, which are ignored by git.)
+
+
 ## Files ##
+
+* `witt.spec`: The spec file listing the files of the package.
 
 * `etas.m`: Contains the auxiliary "eta functions" for computations
   with Witt vectors.
 
 * `witt.m`: Contains functions to perform operations with Witt
-  vectors, except for powers.  (Depends on `etas.m`.)
+  vectors, except for powers.
 
 * `gt.m`: Contains routines to compute the Greenberg transform of
   polynomials in two variables, allowing in particular to evaluate
   these polynomials at a pair of Witt vectors.  It also contains
-  functions to compute powers of Witt vectors.  (Depends on `witt.m`.)
+  functions to compute powers of Witt vectors.
 
 * `sec_coord.m`: Experimental formulas for the second coordinate of
-  sums of Witt vectors (`SpcFct`, `Spc2Fct`, etc.).
+  sums of Witt vectors (`SpcFct`, `Spc2Fct`, etc.).  It is not part of
+  the package: use `load "sec_coord.m";`.
 
 * `testall.m`: Quick tests of all the main functions.  Run it (from
   this directory) with `magma -b testall.m` after making changes; it
@@ -169,10 +190,7 @@ of the methods above!
 
 Here is one simple example:
 ```
-> load "gt.m";
-Loading "gt.m"
-Loading "witt.m"
-Loading "etas.m"
+> AttachSpec("witt.spec");
 
 > p:=5; d:=3; F<a>:=GF(p^d); P<x,y>:=PolynomialRing(F,2);
 > v := [ x, x*y, P!2 ];
@@ -616,3 +634,5 @@ What Claude implemented:
 * Refactored `etas.m`, `witt.m` and `gt.m` to remove duplicated code
   (results unchanged), and fixed the stale test files.
 * Added `testall.m`, with quick tests, including symbolic ones.
+* Converted the routines into a MAGMA package (`witt.spec`, with
+  documented intrinsics).

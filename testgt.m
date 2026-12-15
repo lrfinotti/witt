@@ -1,7 +1,7 @@
 // Compare the Greenberg transform with direct computations.
 // (testall.m has a faster version of this test.)
 
-load 'gt.m';
+AttachSpec("witt.spec");
 
 p:=5;
 

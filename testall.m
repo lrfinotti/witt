@@ -4,7 +4,7 @@
 // rational function fields).
 // Prints "All tests passed." (or stops at the first failing assert).
 
-load "gt.m";
+AttachSpec("witt.spec");
 
 SetAssertions(true);
 

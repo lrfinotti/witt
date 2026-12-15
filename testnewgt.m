@@ -1,6 +1,6 @@
 // Benchmark: compare GT2 and GT3 evaluated at random vectors.
 
-load 'gt.m';
+AttachSpec("witt.spec");
 
 P<x,y>:=PolynomialRing(Integers(),2);
 

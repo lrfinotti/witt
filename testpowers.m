@@ -1,6 +1,6 @@
 // Compare WittPower (with each choice) with repeated products.
 
-load 'gt.m';
+AttachSpec("witt.spec");
 
 p:=3;
 m:=5;

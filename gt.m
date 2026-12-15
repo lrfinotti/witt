@@ -1,14 +1,16 @@
 // Routines to compute the Greenberg transform
 
-// need the auxiliary eta and witt functions
-load 'witt.m'; // this one loads etas.m
+// This is a file of the witt package: use AttachSpec("witt.spec").
+
+import "witt.m": IsFiniteFieldUniverse, FFWittOp, WittProdEta;
 
 
 // /////////////////////////////////////////////////
 // AUXILIARY FUNCTIONS
 // /////////////////////////////////////////////////
 
-function bin_tab(n,m)
+intrinsic bin_tab(n::RngIntElt, m::RngIntElt) -> SeqEnum
+{Table of the binomial coefficients up to n choose n, modulo m: res[i][j] = Binomial(i-1,j-1).}
     // binomial table up to choose n and modulo m
     // using Pascal's triangle
     F:=ResidueClassRing(m);
@@ -22,7 +24,7 @@ function bin_tab(n,m)
         Append(~res,v);
     end for;
     return res;
-end function;
+end intrinsic;
 
 
 function Not_Zero_Vec(v)
@@ -31,7 +33,8 @@ function Not_Zero_Vec(v)
 end function;
 
 
-function Pol_GT_Form(f,p,n)
+intrinsic Pol_GT_Form(f::RngMPolElt, p::RngIntElt, n::RngIntElt) -> SeqEnum
+{Converts the polynomial f in two variables over the integers to the format used by GT, with coefficients of length n+1.}
     // f a polynomial in two variables over Z
     // converts to format to use with GT below
     res:=[];
@@ -41,7 +44,7 @@ function Pol_GT_Form(f,p,n)
     end for;
 
     return res;
-end function;
+end intrinsic;
 
 
 function Pol_Root(f,r)
@@ -317,7 +320,8 @@ function GTEta(f, eta, choice : tab:=[], vvars:=[])
 end function;
 
 
-function GT(f : choice:=1, pols:=[], bintab:=[], tab:=[], vvars:=[])
+intrinsic GT(f::SeqEnum : choice:=1, pols:=[], bintab:=[], tab:=[], vvars:=[]) -> SeqEnum
+{The Greenberg transform of f = [ ..., [* [a0,...,an], i, j *], ... ] (representing the sum of the terms (a0,...,an)*x^i*y^j), optionally evaluated at vvars = [x0,...,xn,y0,...,yn].}
     // f must be given by f:=[ ... , [* [a0,a1,...,an],i,j *] , ... ]
     // choice: 1, 2 or 3, for the method (see witt.m)
     // tab (optional): binomial table bin_tab(maxdeg,p^(n+1))
@@ -326,21 +330,24 @@ function GT(f : choice:=1, pols:=[], bintab:=[], tab:=[], vvars:=[])
     p:=Characteristic(Universe(f[1][1]));
     eta:=EtaFunction(p, choice, n : pols:=pols, bintab:=bintab);
     return GTEta(f, eta, choice : tab:=tab, vvars:=vvars);
-end function;
+end intrinsic;
 
 
 // fixed method (for compatibility)
-function GT1(f : pols:=[], tab:=[], vvars:=[])
+intrinsic GT1(f::SeqEnum : pols:=[], tab:=[], vvars:=[]) -> SeqEnum
+{Same as GT with choice:=1.}
     return GT(f : choice:=1, pols:=pols, tab:=tab, vvars:=vvars);
-end function;
+end intrinsic;
 
-function GT2(f : bintab:=[], tab:=[], vvars:=[])
+intrinsic GT2(f::SeqEnum : bintab:=[], tab:=[], vvars:=[]) -> SeqEnum
+{Same as GT with choice:=2.}
     return GT(f : choice:=2, bintab:=bintab, tab:=tab, vvars:=vvars);
-end function;
+end intrinsic;
 
-function GT3(f : bintab:=[], tab:=[], vvars:=[])
+intrinsic GT3(f::SeqEnum : bintab:=[], tab:=[], vvars:=[]) -> SeqEnum
+{Same as GT with choice:=3.}
     return GT(f : choice:=3, bintab:=bintab, tab:=tab, vvars:=vvars);
-end function;
+end intrinsic;
 
 
 
@@ -358,7 +365,8 @@ function WittPowerGT(v,k : choice:=1, pols:=[], bintab:=[])
 end function;
 
 
-function WittPower(v,k : choice:=1, pols:=[], bintab:=[])
+intrinsic WittPower(v::SeqEnum, k::RngIntElt : choice:=1, pols:=[], bintab:=[]) -> SeqEnum
+{The k-th power of the Witt vector v (k >= 0, or any k over finite fields).}
     // v^k, for k >= 0 (or any k over finite fields)
     P := Universe(v);
 
@@ -368,18 +376,21 @@ function WittPower(v,k : choice:=1, pols:=[], bintab:=[])
     end if;
 
     return WittPowerGT(v, k : choice:=choice, pols:=pols, bintab:=bintab);
-end function;
+end intrinsic;
 
 
 // fixed method (for compatibility; never converts to p-adics)
-function WittPower1(v,k : pols:=[])
+intrinsic WittPower1(v::SeqEnum, k::RngIntElt : pols:=[]) -> SeqEnum
+{The k-th power of v, always using the Greenberg transform with method 1.}
     return WittPowerGT(v, k : choice:=1, pols:=pols);
-end function;
+end intrinsic;
 
-function WittPower2(v,k : bintab:=[])
+intrinsic WittPower2(v::SeqEnum, k::RngIntElt : bintab:=[]) -> SeqEnum
+{The k-th power of v, always using the Greenberg transform with method 2.}
     return WittPowerGT(v, k : choice:=2, bintab:=bintab);
-end function;
+end intrinsic;
 
-function WittPower3(v,k : bintab:=[])
+intrinsic WittPower3(v::SeqEnum, k::RngIntElt : bintab:=[]) -> SeqEnum
+{The k-th power of v, always using the Greenberg transform with method 3.}
     return WittPowerGT(v, k : choice:=3, bintab:=bintab);
-end function;
+end intrinsic;
