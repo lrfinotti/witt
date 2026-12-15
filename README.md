@@ -92,7 +92,7 @@ particular, one does not need the (*huge*!) polynomials that define
 the sum and product of Witt vectors.
 
 
-[comp]: http://www.math.utk.edu/~finotti/papers/witt.pdf
+[comp]: http://luisfinotti.org/math/papers/witt.pdf
 
 
 
