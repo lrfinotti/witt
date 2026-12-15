@@ -596,3 +596,23 @@ above:
     0, 3
 *] ]
 ```
+
+
+## Use of Claude ##
+
+* Last commit without Claude: `32aef0f` (2026-12-15), "Updates,
+  before claude fix."
+* First commit with Claude (Claude Code, model Claude Opus 5.5):
+  `f92e6ca` (2026-12-15).  Commits made with Claude end with a
+  `Co-Authored-By: Claude` line.
+
+What Claude implemented:
+
+* Moved the canonical lifting routines to the
+  [canlift](https://github.com/lrfinotti/canlift) repository.
+* Fixed bugs (`WittDiff` and `WittDiv` over finite fields,
+  `WittPower` with `choice:=3`, default arguments of `WittPower1/2/3`,
+  vectors of length 1).
+* Refactored `etas.m`, `witt.m` and `gt.m` to remove duplicated code
+  (results unchanged), and fixed the stale test files.
+* Added `testall.m`, with quick tests, including symbolic ones.
