@@ -1,5 +1,7 @@
 // Quick regression tests for etas.m, witt.m and gt.m.
 // Run from this directory with:  magma -b testall.m
+// Includes symbolic tests (coordinates in polynomial rings and
+// rational function fields).
 // Prints "All tests passed." (or stops at the first failing assert).
 
 load "gt.m";
@@ -96,6 +98,54 @@ for p in [2,3,5] do
         assert toF(GT(f : choice:=c, vvars:=vg cat wg)) eq
             [ Evaluate(t, v cat w) : t in direct ];
     end for;
+
+    // ///////////////////////////////////////////////////////
+    // SYMBOLIC COMPUTATIONS
+    // Witt vectors whose coordinates are variables.  We check that
+    // the three methods agree and that, after substituting values
+    // from F for the variables, we get the same as the (p-adic)
+    // computations over F.
+    // ///////////////////////////////////////////////////////
+
+    // the vectors (x0,...,xn) and (y0,...,yn) of variables
+    X:=x;
+    Y:=y;
+    ev:=func< u | [ Evaluate(t, v cat w) : t in u ] >; // x -> v, y -> w
+
+    sums:=[ WittSum(X,Y : choice:=c) : c in [1,2,3] ];
+    prods:=[ WittProd(X,Y : choice:=c) : c in [1,2,3] ];
+    negs:=[ WittNeg(X : choice:=c) : c in [1,2,3] ];
+    diffs:=[ WittDiff(X,Y : choice:=c) : c in [1,2,3] ];
+    pows:=[ WittPower(X,3 : choice:=c) : c in [1,2,3] ];
+    for res in [ sums, prods, negs, diffs, pows ] do
+        assert res[1] eq res[2] and res[2] eq res[3];
+    end for;
+    assert ev(sums[1]) eq WittSum(v,w);
+    assert ev(prods[1]) eq WittProd(v,w);
+    assert ev(negs[1]) eq WittNeg(v);
+    assert ev(diffs[1]) eq WittDiff(v,w);
+    assert ev(pows[1]) eq WittPower(v,3);
+    assert WittSum(diffs[1],Y) eq X;
+    assert WittSum(X,negs[1]) eq [ S!0 : i in [0..n] ];
+    assert pows[1] eq WittProd(WittProd(X,X),X);
+
+    // inverses and divisions: coordinates in Fp(a,b)
+    L<a,b>:=RationalFunctionField(GF(p),2);
+    V:=[ a, b, a+b, a*b ];
+    W:=[ b, a^2, a+1, b-1 ];
+    invs:=[ WittInv(V : choice:=c) : c in [1,2,3] ];
+    divs:=[ WittDiv(V,W : choice:=c) : c in [1,2,3] ];
+    for res in [ invs, divs ] do
+        assert res[1] eq res[2] and res[2] eq res[3];
+    end for;
+    one:=[ L!1 ] cat [ L!0 : i in [1..n] ];
+    assert WittProd(V,invs[1]) eq one;
+    assert WittProd(divs[1],W) eq V;
+    // substitute values for a and b
+    vals:=[ F.1, F.1^2 + 1 ];
+    evL:=func< u | [ F!Evaluate(t, vals) : t in u ] >;
+    assert evL(invs[1]) eq WittInv(evL(V));
+    assert evL(divs[1]) eq WittDiv(evL(V),evL(W));
 end for;
 
 print "All tests passed.";
