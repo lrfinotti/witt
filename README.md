@@ -42,11 +42,15 @@ of the moved files is preserved in both repositories.
   these polynomials at a pair of Witt vectors.  It also contains
   functions to compute powers of Witt vectors.  (Depends on `witt.m`.)
 
-* `sec_coord.m`: Experimental routines for computations with the
-  second coordinate (`SpcFct`, `NextCoord`, etc.).
+* `sec_coord.m`: Experimental formulas for the second coordinate of
+  sums of Witt vectors (`SpcFct`, `Spc2Fct`, etc.).
 
-* `test*.m`: These are test files and can be ignored.  (I leave them
-  for when I want to test changes.)
+* `testall.m`: Quick tests of all the main functions.  Run it (from
+  this directory) with `magma -b testall.m` after making changes; it
+  should print `All tests passed.`
+
+* Other `test*.m`: Older tests and benchmarks (comparing the time and
+  memory of the different methods).  They can be ignored.
 
 
 ## Theory ##

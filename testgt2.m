@@ -1,3 +1,5 @@
+// Benchmark: compare time and memory of GT with choices 1 and 2 (slow).
+
 load 'gt.m';
 
 p:=7;

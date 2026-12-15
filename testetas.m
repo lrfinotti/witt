@@ -1,3 +1,5 @@
+// Benchmark: compare time and memory of vetav and vetav2 (slow).
+
 load 'etas.m';
 
 p:=7;F:=GF(p);P<X0,X1,X2,X3,X4,Y0,Y1,Y2,Y3,Y4>:=PolynomialRing(F,10);

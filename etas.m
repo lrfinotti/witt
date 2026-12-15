@@ -1,9 +1,18 @@
 // Computation of the eta polynomials that help with
-// computations of Witt vectors
+// computations of Witt vectors.
+//
+// eta_i(v) denotes the i-th "carry" of the sum of the entries of v.
+// There are three ways of computing [ eta_1(v), ..., eta_k(v) ]:
+//
+//   vetav  (choice 1): stores the eta polynomials in two variables
+//                      (computed by etapols) and evaluates them.
+//   vetav2 (choice 2): stores only a table of binomial coefficients
+//                      (computed by BinTab).  Saves memory, can be slower.
+//   vetav3 (choice 3): like vetav2, but stores intermediate results.
 
 // /////////////////////////////////////////
-// BASIC FUNCTIONS
-// ////////////////////////////////////////
+// CONVERSIONS
+// /////////////////////////////////////////
 
 
 // For Witt Vectors over finite fields, operations are
@@ -12,13 +21,11 @@
 // convert a Witt vector over a finite field to p-adic power series
 function WittVToSeries(v : Zq:=0)
 
-    //FF:=Parent(v[1]);
     FF:=Universe(v);
     p:=Characteristic(FF);
     n:=#v-1;
 
     // if ring is not given, create it
-    // if Zq cmpeq pAdicRing(2) then
     if Zq cmpeq 0 then
         k:=Degree(FF);
         Zp:=pAdicRing(p : Precision:=n+1);
@@ -57,7 +64,7 @@ function SeriesToWittV(s : F:=0)
 end function;
 
 
-
+// convert the integer k to a Witt vector of length n+1 over GF(p)
 function IntToWitt(k,p,n)
     Zp := pAdicRing(p : Precision:=n+1);
     F:=GF(p);
@@ -66,87 +73,67 @@ end function;
 
 
 
-
-// OBSOLETE: the function above performs better!
-/* // compute prim. roots of 1 to help */
-/* // change integers to Witt vectors */
-/* function GenPrimRoots(p,n) */
-/*     if p eq 2 */
-/*       then return [0,1]; */
-/*     end if; */
-
-/*     res:=[0,1]; */
-
-/*     ZZ:=Integers(); */
-/*     PR<x>:=PolynomialRing(ZZ); */
+// ///////////////////////////////////////////////
+// AUXILIARY FUNCTIONS
+// ///////////////////////////////////////////////
 
 
-/*     R:=ResidueClassRing(p^n); */
-
-/*     f:=x^(p-1)-1; */
-/*     fp:=(p-1)*x^(p-2); */
-
-/*     for i in [2..(p-2)] do */
-/* 	root:=R!i; */
-/* 	while (Evaluate(f,root) ne R!0) do  */
-/* 	    root-:=Evaluate(f,root)/(Evaluate(fp,root)); */
-/* 	end while; */
-/* 	Append(~res,ZZ!root); */
-/*     end for; */
-
-/*     // Append(~res,-1); */
-/*     Append(~res,p^n-1); */
-
-/*     return(res); */
-
-/* end function; */
+// remove zeros of a vector to simplify comp. of etas
+// if v is all zeros, return [0] to avoid problems with &+[]
+function vRemoveZeros(v)
+    tmp:=[ x : x in v | x ne 0 ];
+    if #tmp ne 0 then
+        return tmp;
+    elif #v eq 0 then
+        return [ 0 ];
+    else
+        return [ Parent(v[1])!0 ];
+    end if;
+end function;
 
 
+// Shared step of vetav, vetav2 and vetav3 for #v > 2:
+// split v in two halves, compute the etas of each half and of the
+// sum of the halves, and combine them.
+// eta(k, w) must return [ eta_1(w), ..., eta_k(w) ].
+function EtaSplit(k, v, eta)
+    lgt:=#v;
+    v1:=v[1..(lgt div 2)];
+    v2:=v[((lgt div 2)+1)..lgt];
+    x1:=eta(k,v1);
+    x2:=eta(k,v2);
+    x3:=eta(k,[ &+v1, &+v2 ]);
+    res:=[ vRemoveZeros([ x1[i],x2[i],x3[i] ]) : i in [1..k] ];
+    delete x1,x2,x3,v1,v2;
+    for i in [2..k] do
+        tmp:=eta(k-i+1,res[i-1]);
+        for t in [i..k] do
+            if tmp[t-i+1] ne 0 then
+                Append(~res[t],tmp[t-i+1]);
+            end if;
+        end for;
+    end for;
+    return [ &+x : x in res ];
+end function;
 
-/* // Convert Integer to Witt Vector */
-/* function IntToWitt(n,p,l : primr:=[]) */
 
-/* // n = number to be converted */
-/* // p = prime */
-/* // l = length */
-/* // primr = primitive roots  */
+// raise terms to p^r
+pterms := function(f,p,r)
+    return &+[ x^(p^r) : x in Terms(f) ];
+end function;
 
-/*     Zp:=GF(p); */
-/*     ZZ:=Integers(); */
-
-/*     if primr eq [] */
-/* 	then primr:=GenPrimRoots(p,l); */
-/*     end if; */
-
-/*     // print primr; */
-
-/*     res:=[]; */
-/*     numb:=n mod p^l; */
-
-/*     for i in [1..l] do */
-/* 	entry:=numb mod p; */
-/* 	Append(~res,Zp!entry); */
-/* 	// print "i = ", i; */
-/* 	// print "numb = ", numb; */
-/* 	// print "entry = ", entry; */
-/* 	// print "primr[entry+1] = ", primr[entry+1]; */
-/* 	// print "(numb-primr[entry+1]) div p = ", (numb-primr[entry+1]) div p; */
-/* 	// print ""; */
-/* 	numb:=((numb-primr[entry+1]) div p); */
-/*     end for; */
-
-/*     return res; */
-
-/* end function; */
 
 
 // ///////////////////////////////////////////////
-// MAIN FUNCTIONS
+// ETAS: CHOICE 1 (stored polynomials)
 // ///////////////////////////////////////////////
 
 
 function etapols(p,n)
-    // compute eta polyn.
+    // the eta polynomials eta_1(x,y), ..., eta_n(x,y) over GF(p)
+    if n le 0 then
+        return [ ];
+    end if;
     PP<x,y>:=PolynomialRing(ResidueClassRing(p),2);
     res:=[* *];
     // res[i], at first has p^i*eta_i
@@ -166,127 +153,62 @@ function etapols(p,n)
             res[j]-:=p^(i-1)*t;
         end for;
         res[i]:=PP!(res[i] div p^i);
-       // res[i] is done!
+        // res[i] is done!
     end for;
-    return [x : x in res];
-end function;
-
-
-
-
-// remove zeros of a vector to simplify comp. of etas
-// if v is all zeros, return [0] to avoid problems with &+[]
-function vRemoveZeros(v)
-
-    tmp:=[ x : x in v | x ne 0 ];
-    if #tmp ne 0 then
-        return tmp;
-    else
-        if #v eq 0 then
-            return [ 0 ];
-        else
-            return [ Parent(v[1])!0 ];
-        end if;
-    end if;
+    return [ x : x in res ];
 end function;
 
 
 // MOST EFFICIENT (it seems)
-// seems to work better than vetav2 and vetav3
 function vetav(p,k,v : pols:=[ ])
     // the input v is a vector!
     // the output is a vector of resulting
     //    polynomials eta_i(v) for i=1, ... , k
+    // pols (optional): etapols(p,m) for some m >= k
 
-    // firts, remove zeros!
+    // first, remove zeros!
     v:=vRemoveZeros(v);
 
-    lgt:=#v;
-    // print "length = ", lgt;
-    if lgt eq 1 then
+    if #v eq 1 then
         P:=Parent(v[1]);
         return [ P!0 : i in [1..k] ];
     end if;
-    if pols eq [ ] then
+    if #pols eq 0 then
         pols:=etapols(p,k);
     end if;
-    if lgt eq 2 then
-        // //////////////////////////////////////////////////////////////////////
-        // now, the special case of #v=2
-        // //////////////////////////////////////////////////////////////////////
-        return [ Evaluate(pol,v) : pol in pols ]; // needs to have pols precomputed
-    else
-        // //////////////////////////////////////////////////////////////////////
-        // now if #v>2
-        // split v in two
-        v1:=[ v[i] : i in [1..(lgt div 2)] ];
-        v2:=[ v[i] : i in [((lgt div 2)+1)..lgt] ];
-        x1:=$$(p,k,v1 : pols:=pols);
-        x2:=$$(p,k,v2 : pols:=pols);
-        x3:=$$(p,k,[ &+v1, &+v2 ] : pols:=pols);
-        res:=[ ];
-        for i in [1..k] do
-            // print "i = ", i;
-            // print res;
-            // print Parent(x1[i]), Parent(x2[i]), Parent(x3[i]);
-            // print x1[i], x2[i], x3[i];
-            res[i]:=vRemoveZeros([ x1[i],x2[i],x3[i] ]);
-        end for;
-        delete x1,x2,x3,v1,v2;
-        for i in [2..k] do
-            // lim1:=#res[i-1]; // should be 2^(i-2)*3-(2^(i-2)-1);
-            // // print lim1 eq 2^(i-2)*3-(2^(i-2)-1);
-            // for j in [1..(lim1-1)] do
-            //     temp:=$$(p,k-i+1,[res[i-1][j],&+( res[i-1][(j+1)..lim1] )] : pols:=pols[1..(k-i+1)]);
-            //     for t in [1..(k-i+1)] do
-            //         Append(~res[i-1+t],temp[t]);
-            //     end for;
-            // end for;
-            // delete temp;
-            pols:=pols[1..(k-i+1)];
-            tmp:=$$(p,k-i+1,res[i-1] : pols:=pols);
-            for t in [i..k] do
-                if tmp[t-i+1] ne 0 then
-                    Append(~res[t],tmp[t-i+1]);
-                end if;
-            end for;
-            delete tmp;
-        end for;
-        return [ &+x : x in res ];
+    if #v eq 2 then
+        return [ Evaluate(pols[i],v) : i in [1..k] ];
     end if;
+    return EtaSplit(k, v, func< kk, w | vetav(p,kk,w : pols:=pols) >);
 end function;
 
 
-// below we introduce a procedure to evaluate the
-// eta functions without having to store them.
-// saves memory, but can be slower
+
+// ///////////////////////////////////////////////
+// ETAS: CHOICE 2 (binomial table only)
+// ///////////////////////////////////////////////
 
 
 function BinTab(p,k)
-    // gives back the bin. coeff need for vetav2
-
-    /* if #primr eq 0 then */
-    /*     primr:=GenPrimRoots(p,k+1); // to convert to bin. to Witt vec */
-    /* end if; */
-
+    // the binomial coefficient data (over GF(p)) needed by vetav2
+    // and vetav3 to compute eta_1, ..., eta_k
     R:=ResidueClassRing(p^(k+1));
     ZZ:=Integers();
 
-    par:=(p mod 2); // partity of p
+    par:=(p mod 2); // parity of p
 
     res:=[ ];
     for i in [1..k] do
         num:=p^i;
-        tmp:=[ R!1 ];  // 1/p*Biniomial(p,1)
+        tmp:=[ R!1 ];  // 1/p*Binomial(p,1)
         for j in [2..(num-1)] do
             a:=num-(j-1);
             a:=R!(a div p^(Valuation(j-1,p)));
             b:=R!(j div p^(Valuation(j,p)));
             Append(~tmp,tmp[j-1]*a*b^(-1)); // add next binomial
-            delete a, b;
         end for;
-        Append(~res,[ IntToWitt(-ZZ!(tmp[j]),p,Valuation(j,p))[Valuation(j,p)+1] : j in [1..#tmp] ]); // conv to Witt vec and take right coord
-
+        // convert to Witt vectors and take the right coordinate
+        Append(~res,[ IntToWitt(-ZZ!(tmp[j]),p,Valuation(j,p))[Valuation(j,p)+1] : j in [1..#tmp] ]);
         delete tmp;
 
         // now add the symmetric part at the end
@@ -300,116 +222,59 @@ function BinTab(p,k)
 end function;
 
 
-
-
-vetav2 := function(p,k,v : bintab:=[] )
+function vetav2(p,k,v : bintab:=[] )
     // the input v is a vector!
     // the output is a vector of resulting
     //    polynomials eta_i(v) for i=1, ... , k
+    // bintab (optional): BinTab(p,m) for some m >= k
 
-    // firts, remove zeros!
+    // first, remove zeros!
     v:=vRemoveZeros(v);
 
-    lgt:=#v;
-    // print "length = ", lgt;
-    if lgt eq 1 then
+    if #v eq 1 then
         P:=Parent(v[1]);
         return [ P!0 : i in [1..k] ];
     end if;
 
     if #bintab eq 0 then
-        // bintab:=BinTab(p,k);
         bintab:=BinTab(p,k);
     end if;
 
-    //print bintab;
-
-    if lgt eq 2 then
-
+    if #v eq 2 then
         x:=v[1];
         y:=v[2];
-
-
-        res:=[];
-
-        for j in [1..k] do
-           res[j]:=[ bintab[j][i]*x^i*y^(p^j-i) : i in [1..(p^j-1)]];
-        end for;
-
+        res:=[ [ bintab[j][i]*x^i*y^(p^j-i) : i in [1..(p^j-1)] ] : j in [1..k] ];
         for j in [1..(k-1)] do
-            v:=$$(p,k-j,res[j] : bintab:=bintab );
+            w:=vetav2(p,k-j,res[j] : bintab:=bintab);
             for i in [1..(k-j)] do
-                if v[i] ne 0 then
-                    Append(~res[j+i],v[i]);
+                if w[i] ne 0 then
+                    Append(~res[j+i],w[i]);
                 end if;
             end for;
         end for;
-
-        return [ &+term : term in res];
-
-
-    else
-        // //////////////////////////////////////////////////////////////////////
-        // now if #v>2
-        // split v in two
-        v1:=[ v[i] : i in [1..(lgt div 2)] ];
-        v2:=[ v[i] : i in [((lgt div 2)+1)..lgt] ];
-        x1:=$$(p,k,v1 : bintab:=bintab );
-        x2:=$$(p,k,v2 : bintab:=bintab );
-        x3:=$$(p,k,[ &+v1, &+v2 ] : bintab:=bintab );
-        res:=[ ];
-        for i in [1..k] do
-            //print "i = ", i;
-            //print res;
-            //print Parent(x1[i]), Parent(x2[i]), Parent(x3[i]);
-            //print x1[i], x2[i], x3[i];
-            //print vRemoveZeros([ x1[i],x2[i],x3[i] ]);
-            res[i]:=vRemoveZeros([ x1[i],x2[i],x3[i] ]);
-            //Append(~res,vRemoveZeros([ x1[i],x2[i],x3[i] ]));
-        end for;
-        delete x1,x2,x3,v1,v2;
-        for i in [2..k] do
-            // lim1:=#res[i-1]; // should be 2^(i-2)*3-(2^(i-2)-1);
-            // // print lim1 eq 2^(i-2)*3-(2^(i-2)-1);
-            // for j in [1..(lim1-1)] do
-            //     temp:=$$(p,k-i+1,[res[i-1][j],&+( res[i-1][(j+1)..lim1] )] : pols:=pols[1..(k-i+1)]);
-            //     for t in [1..(k-i+1)] do
-            //         Append(~res[i-1+t],temp[t]);
-            //     end for;
-            // end for;
-            // delete temp;
-            tmp:=$$(p,k-i+1,res[i-1] : bintab:=bintab );
-            for t in [i..k] do
-                if tmp[t-i+1] ne 0 then
-                    Append(~res[t],tmp[t-i+1]);
-                end if;
-            end for;
-            delete tmp;
-        end for;
-
-        return [ &+x : x in res ];
+        return [ &+term : term in res ];
     end if;
+
+    return EtaSplit(k, v, func< kk, w | vetav2(p,kk,w : bintab:=bintab) >);
 end function;
 
 
 
+// ///////////////////////////////////////////////
+// ETAS: CHOICE 3 (binomial table, storing results)
+// ///////////////////////////////////////////////
 
 
-// in this one we have first a procedure which will store ALL
-// precomputed terms in the "associative array" pre
+// This procedure stores ALL precomputed terms in the
+// associative array pre: pre[<i,v>] = eta_i(v)
 procedure vetav3p(p,k,v,~pre : bintab:=[] )
-    // the input v is a vector!
-    // the output is a vector of resulting
-    //    polynomials eta_i(v) for i=1, ... , k
-
 
     if (not IsDefined(pre,<k,v>)) and (not IsDefined(pre,<k,vRemoveZeros(v)>)) then
 
-        // firts, remove zeros!
+        // first, remove zeros!
         v:=vRemoveZeros(v);
 
         lgt:=#v;
-        // print "length = ", lgt;
         if lgt eq 1 then
             P:=Parent(v[1]);
             for i in [1..k] do
@@ -418,34 +283,23 @@ procedure vetav3p(p,k,v,~pre : bintab:=[] )
         else
 
             if #bintab eq 0 then
-                // bintab:=BinTab(p,k);
                 bintab:=BinTab(p,k);
             end if;
-
-            //print bintab;
 
             if lgt eq 2 then
 
                 x:=v[1];
                 y:=v[2];
 
-                res:=[];
-
-                for j in [1..k] do
-                    res[j]:=vRemoveZeros([ bintab[j][i]*x^i*y^(p^j-i) : i in [1..(p^j-1)]]);
-                end for;
-
+                res:=[ vRemoveZeros([ bintab[j][i]*x^i*y^(p^j-i) : i in [1..(p^j-1)]]) : j in [1..k] ];
 
                 for j in [1..(k-1)] do
                     if #res[j] ne 1 then
-                        // print "res[",j,"] =", res[j];
                         if not IsDefined(pre,<k-j,res[j]>) then
                             $$(p,k-j,res[j],~pre : bintab:=bintab );
                         end if;
+                        // if we have <k-j,res[j]>, we have all previous!
                         for i in [1..(k-j)] do
-                            // print "i = ", i;
-                            // if we have <k-j,res[j]>, we have all previous!
-                            // print res[j];
                             if pre[<i,res[j]>] ne 0 then
                                 Append(~res[j+i],pre[<i,res[j]>]);
                             end if;
@@ -460,8 +314,6 @@ procedure vetav3p(p,k,v,~pre : bintab:=[] )
                 end for;
 
             else
-                // //////////////////////////////////////////////////////////////////////
-                // now if #v>2
                 // split v in two
                 v1:=[ v[i] : i in [1..(lgt div 2)] ];
                 v2:=[ v[i] : i in [((lgt div 2)+1)..lgt] ];
@@ -479,49 +331,26 @@ procedure vetav3p(p,k,v,~pre : bintab:=[] )
                     $$(p,k,v3,~pre : bintab:=bintab);
                 end if;
 
-
-                // print "keys = ", Keys(pre);
-                // print "v1 = ", v1;
-                // print "v2 = ", v2;
-                // print "v3 = ", v3;
-                // print "k = ", k;
                 res:=[ ];
                 for i in [1..k] do
-                    // print "i = ", i;
-                    // print res;
-                    // print Parent(x1[i]), Parent(x2[i]), Parent(x3[i]);
-                    // print x1[i], x2[i], x3[i];
+                    terms:=[ pre[<i,v2>] ];
                     if #v1 ne 1 then
-                        if #v3 ne 1 then
-                            res[i]:=vRemoveZeros([ pre[<i,v1>],pre[<i,v2>],pre[<i,v3>] ]);
-                        else
-                            res[i]:=vRemoveZeros([ pre[<i,v1>],pre[<i,v2>] ]);
-                        end if;
-                    else
-                        if #v3 ne 1 then
-                            res[i]:=vRemoveZeros([ pre[<i,v2>],pre[<i,v3>] ]);
-                        else
-                            res[i]:=[ pre[<i,v2>] ];
-                        end if;
+                        terms:=[ pre[<i,v1>] ] cat terms;
                     end if;
+                    if #v3 ne 1 then
+                        Append(~terms, pre[<i,v3>]);
+                    end if;
+                    res[i]:=vRemoveZeros(terms);
                 end for;
                 delete v1,v2,v3;
                 for i in [2..k] do
-                    // lim1:=#res[i-1]; // should be 2^(i-2)*3-(2^(i-2)-1);
-                    // // print lim1 eq 2^(i-2)*3-(2^(i-2)-1);
-                    // for j in [1..(lim1-1)] do
-                    //     temp:=$$(p,k-i+1,[res[i-1][j],&+( res[i-1][(j+1)..lim1] )] : pols:=pols[1..(k-i+1)]);
-                    //     for t in [1..(k-i+1)] do
-                    //         Append(~res[i-1+t],temp[t]);
-                    //     end for;
-                    // end for;
-                    // delete temp;
-                    if not IsDefined(pre,<k-i+1,vRemoveZeros(res[i-1])>) then
+                    w:=vRemoveZeros(res[i-1]);
+                    if not IsDefined(pre,<k-i+1,w>) then
                         $$(p,k-i+1,res[i-1],~pre : bintab:=bintab );
                     end if;
                     for t in [i..k] do
-                        if pre[<t-i+1,vRemoveZeros(res[i-1])>] ne 0 then
-                            Append(~res[t],pre[<t-i+1,vRemoveZeros(res[i-1])>]);
+                        if pre[<t-i+1,w>] ne 0 then
+                            Append(~res[t],pre[<t-i+1,w>]);
                         end if;
                     end for;
                 end for;
@@ -540,8 +369,7 @@ end procedure;
 
 
 function vetav3(p,k,v : bintab:=[] )
-
-    // firts, remove zeros!
+    // first, remove zeros!
     v:=vRemoveZeros(v);
 
     pre:=AssociativeArray();
@@ -551,11 +379,26 @@ end function;
 
 
 
+// ///////////////////////////////////////////////
+// CHOOSING THE METHOD
+// ///////////////////////////////////////////////
 
 
-
-
-// raise terms to p^r
-pterms := function(f,p,r)
-    return &+[ x^(p^r) : x in Terms(f) ];
+// Returns a function eta(k, v) giving [ eta_1(v), ..., eta_k(v) ]
+// for k <= maxk, using vetav, vetav2 or vetav3 (choice 1, 2 or 3).
+// The tables (pols or bintab) are computed once, if not given.
+function EtaFunction(p, choice, maxk : pols:=[], bintab:=[])
+    if choice eq 2 or choice eq 3 then
+        if #bintab eq 0 and maxk ge 1 then
+            bintab:=BinTab(p,maxk);
+        end if;
+        if choice eq 2 then
+            return func< k, v | vetav2(p,k,v : bintab:=bintab) >;
+        end if;
+        return func< k, v | vetav3(p,k,v : bintab:=bintab) >;
+    end if;
+    if #pols eq 0 and maxk ge 1 then
+        pols:=etapols(p,maxk);
+    end if;
+    return func< k, v | vetav(p,k,v : pols:=pols) >;
 end function;

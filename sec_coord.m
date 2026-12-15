@@ -1,3 +1,9 @@
+// Formulas for the second coordinate (and beyond) of sums of
+// Witt vectors, using "special functions" of polynomials:
+//   SpcFct(f)  = ( sum of p-th powers of the terms of f - f^p ) / p
+//   Spc2Fct(f) = mu(f)  and  Spc3Fct(f) = psi_2(f)
+// The commented blocks below check them against witt.m and gt.m.
+
 Coef1 := function(n,p,i)
     return Binomial(n*p,i) div p;
 end function;
@@ -42,19 +48,19 @@ SpcFctn := function(f,n)
     end if;
 
     res1:=fSpcFctn(term,g,n);
-    
+
     if #Terms(g) eq 1 then
         return res1;
     end if;
 
-    if n gt 1 then 
+    if n gt 1 then
         res2:= &+[ Binomial(n,i)*term^(p*i)*$$(g,n-i) : i in [1..(n-1)]];
     else
         res2:=0;
     end if;
-        
+
     return $$(g,n) + res1 + res2;
-    
+
 end function;
 
 
@@ -115,7 +121,7 @@ end function;
 
 // mu
 Spc2Fct := function(f)
-    
+
     P:=Parent(f);
     p:=Characteristic(P);
     term:=Terms(f)[1];
@@ -127,11 +133,11 @@ Spc2Fct := function(f)
     res1:= &+[ Coef3(p,i)*term^(p*i)*g^(p*(p-i)) : i in [1..(p-1)] ];
 
     v:=[ -Coef1(1,p,i)*term^i*g^(p-i) : i in [1..(p-1)] ];
-    
+
     // sf:=fSpcFct(term,g);
     sf := &+v;
     res2:= SpcFctv(v);
-    
+
     if #Terms(g) eq 1 then
         return res1 + res2;
     end if;
@@ -139,7 +145,7 @@ Spc2Fct := function(f)
     res3:=fSpcFct(SpcFct(g),sf);
 
     res4:= -&+[ Coef1(1,p,i)*term^(p*i)*SpcFctn(g,p-i) : i in [1..(p-1)] ];
-    
+
     return $$(g) + res1 + res2 + res3 + res4;
 
 end function;
@@ -179,7 +185,7 @@ Spc3Fct := function(f)
         return 0;
     end if;
 
-    res1:= -&+[ Coef4(p,i)*term^i*g^(p^2-i) : i in [1..(p^2-1)] | (i mod p) ne 0 ]; 
+    res1:= -&+[ Coef4(p,i)*term^i*g^(p^2-i) : i in [1..(p^2-1)] | (i mod p) ne 0 ];
 
     if #Terms(g) eq 1 then
         return res1;
@@ -218,11 +224,11 @@ TESTED!!!!
 
 Now test second coord.
 
-load 'witt_gen.m';
+load 'witt.m';
 
 p:=31;R<x0,x1,x2,y0,y1,y2>:=PolynomialRing(GF(p),6);
 
-time p1:=R!WittSumPol(2,p)[3];
+time p1:=WittSum([x0,x1,x2],[y0,y1,y2])[3];
 
 time q1:=x2+y2+fSpcFct(x1,y1)+fSpcFct(x1+y1,SpcFct(x0+y0))+Spc3Fct(x0+y0)+Spc2Fct(x0+y0);
 
@@ -233,9 +239,11 @@ p1 eq q1;
 
 /*
 
+TESTED!!!!
+
 Now, test the eq. of the elliptic curve
 
-load 'witt_gen.m';
+load 'gt.m';
 
 
 p:=11;P<a0,a1,a2,b0,b1,b2,x0,x1,x2>:=PolynomialRing(GF(p),9);
@@ -249,7 +257,7 @@ b:=[b0,b1,b2];
 f:=x0^3+a0*x0+b0;
 sf:=SpcFct(f);
 
-rhs1:=WittPwr(x,3);
+rhs1:=WittPower(x,3);
 rhs1:=WittSum(rhs1,WittProd(a,x));
 rhs1:=WittSum(rhs1,b);
 
@@ -258,7 +266,7 @@ rhs1[2] eq (3*x0^(2*p)+a0^p)*x1 + a1*x0^p + b1 + sf;
 rhs1:=rhs1[3];
 
 
-ev:=[ 3*x0^(2*p)*x1 , a0^p*x1, a1*x0^p , b1]; 
+ev:=[ 3*x0^(2*p)*x1 , a0^p*x1, a1*x0^p , b1];
 
 term1:= (3*x0^(2*p^2)+a0^(p^2))*x2 + 3*x0^(p^2)*x1^(2*p) +
     (-NextCoord(3,p)*x0^(2*p^2)+a1^p)*x1^p + a2*x0^(p^2) + b2;
